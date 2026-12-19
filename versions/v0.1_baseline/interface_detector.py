@@ -1,17 +1,17 @@
 """
-Baseline oil/water interface detector (no deep learning).
+Baseline oil/water interface detector
 
-Pipeline: ROI strip -> grayscale preprocessing -> blur -> row-median profile I(y)
+Pipeline: ROI strip -> grayscale -> blur -> row-median profile I(y)
           -> interface row y* (step-fit or gradient) -> pixel->mL via
           graduation calibration -> water %.
 
 Examples
 --------
 # fully interactive (click ROI, click graduations, type their mL values)
-python interface_detector.py sample.jpg --interactive
+python interface_detector.py ../../data/legacy_samples/sample_image1.jpg --interactive
 
 # non-interactive
-python interface_detector.py sample.jpg --roi 770 380 880 1700 \
+python interface_detector.py ../../data/legacy_samples/sample_image1.jpg --roi 770 380 880 1700 \
     --calib "372:100,487:90,590:80,715:70,830:60,950:50" \
     --search 380 1650 --total-ml 100 --lower-phase water
 
@@ -21,7 +21,6 @@ be; keep it inside the graduated region.
 """
 import argparse
 import json
-import cv2
 import numpy as np
 import matplotlib.pyplot as plt
 from PIL import Image
@@ -41,18 +40,6 @@ def parabolic_refine(arr, i):
     return i + 0.5 * (a - c) / denom
 
 
-def enhance_contrast(gray):
-    """Apply CLAHE for local contrast enhancement."""
-    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-    return clahe.apply(gray.astype(np.uint8))
-
-
-def remove_reflections(gray):
-    """Remove small bright reflections with morphological opening."""
-    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-    return cv2.morphologyEx(gray, cv2.MORPH_OPEN, kernel)
-
-
 def row_profile(gray, roi, blur_sigma):
     x0, y0, x1, y1 = roi
     strip = gray[y0:y1, x0:x1]
@@ -65,53 +52,6 @@ def smooth(prof, win=21, order=3):
     win = min(win, len(prof) - (1 - len(prof) % 2))
     win += (win % 2 == 0)
     return savgol_filter(prof, win, order)
-
-
-def multi_scale_interface(prof, scales=(1, 2, 4, 8)):
-    """Detect interface edges at multiple smoothing scales and fuse them."""
-    responses = []
-    for scale in scales:
-        smoothed = gaussian_filter1d(prof, scale)
-        responses.append(np.abs(np.gradient(smoothed)))
-    weights = np.array([1 / scale for scale in scales], dtype=float)
-    return np.average(responses, axis=0, weights=weights)
-
-
-def compute_confidence(prof, interface_idx, method="step"):
-    """Return a confidence score in the range [0, 1]."""
-    interface_idx = int(np.clip(interface_idx, 1, len(prof) - 1))
-    if method == "step":
-        top, bot = prof[:interface_idx], prof[interface_idx:]
-        separation = abs(top.mean() - bot.mean())
-        pooled_std = np.sqrt((top.var() + bot.var()) / 2)
-        score = separation / (pooled_std + 1e-9) / 5.0
-    else:
-        g = np.gradient(smooth(prof))
-        peak = np.abs(g[interface_idx])
-        noise = np.median(np.abs(g))
-        score = peak / (noise + 1e-9) / 10.0
-    return float(np.clip(score, 0.0, 1.0))
-
-
-def fit_calibration_curve(calib_points, degree=2):
-    """Fit a polynomial calibration when enough points are available."""
-    ys = np.array([point[0] for point in calib_points], dtype=float)
-    ml = np.array([point[1] for point in calib_points], dtype=float)
-    if len(calib_points) >= 3:
-        coeffs = np.polyfit(ys, ml, min(degree, len(calib_points) - 1))
-        return np.poly1d(coeffs)
-    return lambda y: np.interp(y, ys, ml)
-
-
-def auto_search_window(prof, calib, margin_frac=0.1):
-    """Determine a search range around the most active gradient region."""
-    g = np.abs(np.gradient(smooth(prof)))
-    active = g > np.percentile(g, 75)
-    if active.any():
-        ymin, ymax = np.where(active)[0][[0, -1]]
-        margin = int(margin_frac * len(prof))
-        return max(0, ymin - margin), min(len(prof), ymax + margin)
-    return 0, len(prof)
 
 
 def step_fit(prof, margin=5):
@@ -132,9 +72,8 @@ def step_fit(prof, margin=5):
 
 def gradient_peak(prof):
     g = np.gradient(smooth(prof))
-    response = multi_scale_interface(prof)
-    j = int(np.argmax(response))
-    return parabolic_refine(response, j), g
+    j = int(np.argmax(np.abs(g)))
+    return parabolic_refine(np.abs(g), j), g
 
 
 def fwhm_of_peak(absg, j):
@@ -152,15 +91,13 @@ def px_to_ml(y, calib):
     pts = sorted(calib)
     ys = np.array([p[0] for p in pts], float)
     ml = np.array([p[1] for p in pts], float)
-    curve = fit_calibration_curve(pts)
     if y < ys[0] or y > ys[-1]:
-        if len(pts) < 3:
-            print(f"[warn] y={y:.1f}px is outside calibrated range "
-                  f"[{ys[0]:.0f},{ys[-1]:.0f}]; extrapolating linearly")
-            i = (0, 1) if y < ys[0] else (-2, -1)
-            slope = (ml[i[1]] - ml[i[0]]) / (ys[i[1]] - ys[i[0]])
-            return float(ml[i[0]] + slope * (y - ys[i[0]]))
-    return float(curve(y))
+        print(f"[warn] y={y:.1f}px is outside calibrated range "
+              f"[{ys[0]:.0f},{ys[-1]:.0f}]; extrapolating linearly")
+        i = (0, 1) if y < ys[0] else (-2, -1)
+        slope = (ml[i[1]] - ml[i[0]]) / (ys[i[1]] - ys[i[0]])
+        return float(ml[i[0]] + slope * (y - ys[i[0]]))
+    return float(np.interp(y, ys, ml))
 
 
 def parse_calib(s):
@@ -203,7 +140,7 @@ def main():
     ap.add_argument("--roi", type=int, nargs=4, metavar=("X0", "Y0", "X1", "Y1"))
     ap.add_argument("--calib", type=str, help='"y_px:mL,y_px:mL,..."')
     ap.add_argument("--search", type=int, nargs=2, metavar=("YMIN", "YMAX"),
-                    help="row range to search; default = adaptive range within calibration")
+                    help="row range to search; default = calibrated range")
     ap.add_argument("--method", choices=["step", "gradient"], default="step")
     ap.add_argument("--blur", type=float, default=1.5)
     ap.add_argument("--total-ml", type=float, default=100.0,
@@ -214,8 +151,7 @@ def main():
     args = ap.parse_args()
 
     img = Image.open(args.image).convert("RGB")
-    gray = np.asarray(img.convert("L"), dtype=np.uint8)
-    gray = remove_reflections(enhance_contrast(gray))
+    gray = np.asarray(img.convert("L"), dtype=np.float32)
 
     if args.interactive:
         roi, calib, search = interactive_setup(img)
@@ -223,20 +159,12 @@ def main():
         if not (args.roi and args.calib):
             ap.error("provide --roi and --calib, or use --interactive")
         roi, calib = tuple(args.roi), parse_calib(args.calib)
-        search = tuple(args.search) if args.search else None
+        search = tuple(args.search) if args.search else (
+            int(min(c[0] for c in calib)), int(max(c[0] for c in calib)))
 
     x0, _, x1, _ = roi
+    ymin, ymax = search
     prof_full = row_profile(gray, (x0, 0, x1, gray.shape[0]), args.blur)
-    if search is None:
-        auto_min, auto_max = auto_search_window(prof_full, calib)
-        calib_min = max(0, int(min(c[0] for c in calib)))
-        calib_max = min(len(prof_full), int(max(c[0] for c in calib)) + 1)
-        ymin = max(auto_min, calib_min)
-        ymax = min(auto_max, calib_max)
-        if ymax <= ymin:
-            ymin, ymax = calib_min, calib_max
-    else:
-        ymin, ymax = search
     prof = prof_full[ymin:ymax]
     if len(prof) < 20:
         raise SystemExit("search window too small")
@@ -258,7 +186,6 @@ def main():
     # --- contrast / confidence
     sd = np.sqrt(0.5 * (prof[:j].var() + prof[j:].var())) + 1e-9
     contrast = abs(mu_t - mu_b) / sd
-    confidence = compute_confidence(prof, j, args.method)
 
     # --- volumes
     v_lower = px_to_ml(y_star, calib)               # reading from tube bottom
@@ -280,7 +207,6 @@ def main():
         water_pct_uncertainty=round(100 * unc_ml / args.total_ml, 2),
         transition_width_px=round(width, 1),
         contrast_snr=round(float(contrast), 2),
-        interface_confidence=round(confidence, 3),
         method=args.method,
     )
     print(json.dumps(res, indent=2))

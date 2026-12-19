@@ -1,10 +1,12 @@
-# Oil/Water Interface Detector — V2
+# Oil/Water Interface Detector — V2 (repo version v1.2)
 
 Classical (no deep learning) estimator of the oil/water interface row in test-tube
-photos, converted to water %. V2 extends the batch version (`interface_detector_batch.py`,
+photos, converted to water %. V2 extends the batch version (`versions/v0.2_batch/interface_detector.py`,
 here called **V1-batch**) with preprocessing, multi-scale edge detection, confidence
 scoring, polynomial calibration and an adaptive search window.
 
+> **Naming:** "V2" in this document is repo version v1.2; "V1-batch" is v0.2 (`../v0.2_batch/`).
+>
 > **Status in one line:** the V2 machinery works and is tested, but on the 7 sample
 > images it is **not demonstrably better than V1-batch** — there is no ground truth
 > to score against, and CLAHE helped one image and hurt another. See sections 2–3.
@@ -68,9 +70,9 @@ Design decisions worth knowing:
 ### 1.3 Usage
 
 ```
-python interface_detector_v2.py mod_salmari.zip --outdir results
-python interface_detector_v2.py mod_salmari.zip --config cfg.json --outdir results
-python interface_detector_v2.py mod_salmari.zip --method multiscale --no-clahe
+python interface_detector.py ../../data/sample_images --outdir results
+python interface_detector.py ../../data/sample_images --config cfg.json --outdir results
+python interface_detector.py ../../data/sample_images --method multiscale --no-clahe
 ```
 
 Config (`cfg.json`), keyed by image basename or `"default"`:
@@ -89,7 +91,7 @@ Precedence: CLI flag > per-image entry > `"default"` entry > built-in defaults.
 
 ## 2. How the additions affected the results
 
-**Test set:** the 7 images in `mod_salmari.zip` (backlit ×2, no-light ×3, torch ×2).
+**Test set:** the 7 images in `data/sample_images/` (backlit ×2, no-light ×3, torch ×2).
 **No ground truth and no graduation calibration were used**, so every water % below is
 the approximate linear-in-pixels value, and "better/worse" is judged by whether the
 green interface line in the overlay PNG sits on a visible phase boundary.
