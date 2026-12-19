@@ -41,7 +41,7 @@ Furthermore, total sum of squares $\text{SST} = \sum (p[i] - \bar{p})^2$ is cons
 $$\text{SST} = \operatorname{SSE}(k) + \text{SSB}(k)$$
 where $\text{SSB}(k) = n_1(\mu_1 - \bar{p})^2 + n_2(\mu_2 - \bar{p})^2$ is the **between-class variance**. Thus:
 $$\min_k \operatorname{SSE}(k) \iff \max_k \text{SSB}(k)$$
-This proves that the step-fitting method in `interface_detector.py` is mathematically identical to **Otsu’s discriminant criterion applied to spatial 1D partitioning**, guaranteeing an optimal global threshold between the two phases.
+This proves that the step-fitting method in `versions/v0.1_baseline/interface_detector.py` is mathematically identical to **Otsu’s discriminant criterion applied to spatial 1D partitioning**, guaranteeing an optimal global threshold between the two phases.
 
 ---
 
