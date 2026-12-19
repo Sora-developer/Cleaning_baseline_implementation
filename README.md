@@ -19,9 +19,6 @@ This repo holds the successive versions of the baseline, the sample images they 
 │   ├── sample_images/                7 test-tube photos (backlit, no-light, torch)
 │   └── legacy_samples/               2 images used by the single-image v0.1 / v1.1
 ├── results/                          reference outputs per version (CSVs, overlays)
-├── docs/
-│   ├── methodology.md                step-by-step pipeline with the maths
-│   └── first_principles.md           why each stage is designed the way it is
 ├── requirements.txt
 └── README.md
 ```
@@ -69,8 +66,3 @@ Each script prints its full usage with `--help`. Outputs from batch runs go to `
 ## Reference results
 
 Stored under [`results/`](results/). They were produced without graduation calibration, so water % values are linear-in-pixels approximations.
-
-## Notes
-
-- `v1.1` has no matching v1.0 release; the script was previously named `interface_detector_v1.0.py`.
-- Run outputs (`batch_results/`, `out/`) are git-ignored; commit only curated results under `results/`.
