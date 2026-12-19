@@ -1,0 +1,8 @@
+image,interface_row_px,lower_phase_ml,upper_phase_ml,water_pct,water_pct_uncertainty,transition_width_px,contrast_snr,method,roi,search,notes
+salmari_backlit_01.jpg,1105.23,32.98,67.02,32.98,0.37,11.0,2.09,step,"[646, 100, 676, 1600]","[100, 1600]",no calibration: linear-in-pixels estimate; low contrast / broad transition (emulsion? bad ROI?); auto ROI
+salmari_backlit_02.jpg,809.61,52.69,47.31,52.69,0.1,3.0,3.87,step,"[640, 100, 670, 1600]","[100, 1600]",no calibration: linear-in-pixels estimate; auto ROI
+salmari_nolight_01.jpg,912.59,56.72,43.28,56.72,0.33,12.0,2.14,step,"[765, 121, 803, 1950]","[121, 1950]",no calibration: linear-in-pixels estimate; low contrast / broad transition (emulsion? bad ROI?); auto ROI
+salmari_nolight_02.jpg,946.19,43.29,56.71,43.29,0.44,13.0,2.3,step,"[698, 99, 728, 1593]","[99, 1593]",no calibration: linear-in-pixels estimate; low contrast / broad transition (emulsion? bad ROI?); auto ROI
+salmari_nolight_03.jpg,871.51,48.29,51.71,48.29,0.2,6.0,2.65,step,"[710, 99, 740, 1593]","[99, 1593]",no calibration: linear-in-pixels estimate; low contrast / broad transition (emulsion? bad ROI?); auto ROI
+salmari_torch_01.jpg,788.84,53.55,46.45,53.55,0.3,9.0,1.62,step,"[613, 99, 643, 1584]","[99, 1584]",no calibration: linear-in-pixels estimate; low contrast / broad transition (emulsion? bad ROI?); auto ROI
+salmari_torch_02.jpg,762.08,55.62,44.38,55.62,0.37,11.0,4.01,step,"[645, 99, 675, 1593]","[99, 1593]",no calibration: linear-in-pixels estimate; auto ROI
